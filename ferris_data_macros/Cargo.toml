@@ -1,0 +1,21 @@
+[package]
+name = "ferris_data_macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Macros procédurales de ferris_data (derive Entity, #[repository], #[query])"
+
+[lib]
+proc-macro = true
+
+[features]
+default = ["sqlite"]
+sqlite = []
+postgres = []
+mysql = []
+
+[dependencies]
+syn = { version = "2", features = ["full", "extra-traits"] }
+quote = "1"
+proc-macro2 = "1"
+ferris_data_core = { path = "../ferris_data_core" }

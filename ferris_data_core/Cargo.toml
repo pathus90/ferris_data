@@ -1,0 +1,9 @@
+[package]
+name = "ferris_data_core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Traits et types runtime de ferris_data (Repository, pagination, erreurs, dialectes SQL)"
+
+[dependencies]
+sqlx = { workspace = true }

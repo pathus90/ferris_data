@@ -1,0 +1,19 @@
+# Rust build artifacts
+/target
+**/*.rs.bk
+*.pdb
+
+# Library workspace lockfile
+Cargo.lock
+
+# Local SQLite databases & environment files
+*.db
+*.sqlite
+*.sqlite3
+.env
+
+# OS & editor files
+.DS_Store
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,21 @@
+[package]
+name = "ferris_data"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Spring Data pour Rust : repositories générés à la compilation"
+
+[features]
+default = ["sqlite"]
+sqlite = ["sqlx/sqlite", "ferris_data_macros/sqlite"]
+postgres = ["sqlx/postgres", "ferris_data_macros/postgres"]
+mysql = ["sqlx/mysql", "ferris_data_macros/mysql"]
+
+[dependencies]
+ferris_data_core = { path = "../ferris_data_core" }
+ferris_data_macros = { path = "../ferris_data_macros", default-features = false }
+sqlx = { workspace = true, features = ["runtime-tokio"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+sqlx = { workspace = true, features = ["runtime-tokio", "sqlite", "macros"] }
