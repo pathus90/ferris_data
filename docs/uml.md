@@ -13,12 +13,16 @@ classDiagram
         +const TABLE_NAME: &str
         +const ID_COLUMN: &str
         +const COLUMNS: &[&str]
+        +const AUTO_INCREMENT: bool
     }
 
     class BindFields~DB~ {
         <<trait>>
         +const UPSERT_SQL: &str
+        +const INSERT_SQL: &str
         +bind_all(query) Query
+        +bind_insert(query) Query
+        +bind_insert_as(query) QueryAs
     }
 
     class Repository~T, ID~ {
@@ -28,11 +32,14 @@ classDiagram
     class CrudRepository~T, ID~ {
         <<trait>>
         +save(entity: &T) Result~T, FerrisError~
+        +insert(entity: &T) Result~T, FerrisError~
+        +save_all(entities: &[T]) Result~Vec~T~, FerrisError~
         +find_by_id(id: ID) Result~Option~T~, FerrisError~
         +exists_by_id(id: ID) Result~bool, FerrisError~
         +find_all() Result~Vec~T~, FerrisError~
         +count() Result~i64, FerrisError~
         +delete_by_id(id: ID) Result~bool, FerrisError~
+        +delete_all_by_id(ids: &[ID]) Result~u64, FerrisError~
     }
 
     class PagingAndSortingRepository~T, ID~ {
@@ -79,6 +86,21 @@ classDiagram
         Mysql
         +placeholder(index: usize) String
         +from_name(name: &str) Option~SqlDialect~
+        +quote_ident(ident: &str) String
+        +join_quoted_columns(cols: &[&str]) String
+    }
+
+    class Tx~DB~ {
+        +begin(pool: &Pool~DB~) Result~Tx~DB~, FerrisError~
+        +commit(self) Result~(), FerrisError~
+        +rollback(self) Result~(), FerrisError~
+    }
+
+    class DbExecutor~DB~ {
+        <<enumeration>>
+        Pool(Pool~DB~)
+        Tx(Tx~DB~)
+        +pool() Option~&Pool~DB~~
     }
 
     class FerrisError {
@@ -136,6 +158,7 @@ classDiagram
 
     class QueryAst {
         +action: QueryAction
+        +distinct: bool
         +conditions: Vec~ConditionNode~
         +order_by: Vec~OrderClause~
         +limit: Option~usize~
@@ -165,6 +188,10 @@ classDiagram
         Eq
         Neq
         Like
+        IgnoreCase
+        StartsWith
+        EndsWith
+        Containing
         Gt
         Gte
         Lt
@@ -242,9 +269,10 @@ classDiagram
     }
 
     class UserRepositoryImpl {
-        -pool: SqlitePool
+        -executor: DbExecutor~Sqlite~
         +new(pool) UserRepositoryImpl
-        +pool() &SqlitePool
+        +from_tx(tx) UserRepositoryImpl
+        +pool() Option~&SqlitePool~
     }
 
     class EntityMetadata {

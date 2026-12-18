@@ -21,7 +21,8 @@ flowchart TB
     subgraph Core["ferris_data_core (runtime)"]
         Traits["traits.rs\nEntityMetadata, BindFields, Repository,\nCrudRepository, PagingAndSortingRepository"]
         Pagination["pagination.rs\nPageable, Page, Sort, Direction"]
-        Dialect["dialect.rs\nSqlDialect"]
+        Dialect["dialect.rs\nSqlDialect (placeholders + quote_ident)"]
+        TxMod["tx.rs\nTx<DB>, DbExecutor<DB>"]
         Error["error.rs\nFerrisError"]
         Private["__private::has_column (const fn)"]
     end
@@ -76,7 +77,7 @@ flowchart LR
     Dsl["MethodDslLexer::parse(fn_name)"]
     SqlBuild["SqlDialectBuilder\nbuild_select / build_count / build_delete\nor rewrite_placeholders"]
     Codegen["RustCodeGenerator::generate_repository_impl"]
-    ImplStruct["struct UserRepositoryImpl\nnew(pool), pool()"]
+    ImplStruct["struct UserRepositoryImpl\nnew(pool), from_tx(&tx), pool()"]
     CrudImpl["impl CrudRepository\nimpl PagingAndSortingRepository"]
     TraitImpl["impl UserRepository"]
     ConstAsserts["const _: () = assert!(has_column(...))"]

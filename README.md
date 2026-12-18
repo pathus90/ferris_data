@@ -4,10 +4,74 @@ A repository layer for Rust built on [`sqlx`](https://github.com/launchbadge/sql
 
 Annotate structs with `#[derive(Entity)]` and declare repository traits with `#[repository(...)]`. At compile time, the macros generate a `<TraitName>Impl` struct with CRUD methods, pagination, sorting, custom SQL queries, and queries derived from method names, saving you from writing routine database queries by hand.
 
+## Before vs. After
+
+### Raw `sqlx` (~45 lines)
+
+```rust
+struct UserRepository {
+    pool: SqlitePool,
+}
+
+impl UserRepository {
+    async fn save(&self, u: &User) -> Result<User, sqlx::Error> {
+        sqlx::query(
+            "INSERT INTO \"users\" (\"id\", \"name\", \"email\", \"age\") VALUES (?, ?, ?, ?)
+             ON CONFLICT (\"id\") DO UPDATE SET \"name\" = excluded.\"name\",
+             \"email\" = excluded.\"email\", \"age\" = excluded.\"age\"",
+        )
+        .bind(u.id).bind(&u.name).bind(&u.email).bind(u.age)
+        .execute(&self.pool).await?;
+        Ok(u.clone())
+    }
+
+    async fn find_by_email(&self, email: &str) -> Result<Vec<User>, sqlx::Error> {
+        sqlx::query_as::<_, User>(
+            "SELECT \"id\", \"name\", \"email\", \"age\" FROM \"users\" WHERE \"email\" = ?",
+        )
+        .bind(email)
+        .fetch_all(&self.pool).await
+    }
+
+    async fn find_adults_paged(&self, min_age: i64, page: u32, size: u32) -> Result<Page<User>, sqlx::Error> {
+        let content = sqlx::query_as::<_, User>(
+            "SELECT \"id\", \"name\", \"email\", \"age\" FROM \"users\" WHERE \"age\" >= ? ORDER BY \"age\" DESC LIMIT ? OFFSET ?",
+        )
+        .bind(min_age).bind(size).bind(page * size)
+        .fetch_all(&self.pool).await?;
+        let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM \"users\" WHERE \"age\" >= ?")
+            .bind(min_age)
+            .fetch_one(&self.pool).await?;
+        Ok(Page::new(content, total, &Pageable::of(page, size)))
+    }
+    // ...plus find_by_id, find_all, count, delete_by_id, save_all, transactions...
+}
+```
+
+### With `ferris_data` (6 lines)
+
+```rust
+#[repository(entity = User, id = i64, dialect = "sqlite")]
+trait UserRepository {
+    async fn find_by_email(&self, email: &str) -> Result<Vec<User>, FerrisError>;
+    async fn find_by_age_gte(&self, age: i64, page: Pageable) -> Result<Page<User>, FerrisError>;
+}
+// Generates UserRepositoryImpl with save, insert, save_all, find_by_id, find_all,
+// find_all_paged, count, delete_by_id, delete_all_by_id, and Tx support.
+```
+
+If you mistype a column name (for example `find_by_emal`), compilation stops with:
+
+```text
+error[E0080]: evaluation panicked: Column 'emal' does not exist on entity 'User' (method 'find_by_emal')
+```
+
 ## Features
 
-- Every `#[repository]` trait extends `PagingAndSortingRepository` and `CrudRepository`, providing `save` (upsert), `find_by_id`, `exists_by_id`, `find_all`, `count`, `delete_by_id`, and `find_all_paged`.
-- Method names such as `find_by_age_gte_order_by_name_desc` or `delete_by_name_and_age_lt` are parsed into SQL during compilation.
+- Every `#[repository]` trait extends `PagingAndSortingRepository` and `CrudRepository`, providing `save` (upsert), `insert` (with `#[auto_increment]` support), `save_all`, `find_by_id`, `exists_by_id`, `find_all`, `count`, `delete_by_id`, `delete_all_by_id`, and `find_all_paged`.
+- Repositories work against both a connection pool (`new(pool)`) and shared transactions (`Tx::begin(&pool)` + `from_tx(&tx)`).
+- Method names such as `find_by_age_gte_order_by_name_desc`, `find_top_5_by_name_starts_with`, or `find_by_id_in` are parsed into dialect-quoted SQL with explicit column projections during compilation.
+- Derived `find_by_*` methods also support a trailing `Pageable` parameter returning `Result<Page<T>, FerrisError>`.
 - Column names in DSL methods and `order_by` clauses are verified against `EntityMetadata::COLUMNS` with `const` assertions, and argument counts are checked against the query arity.
 - `#[query("...")]` accepts raw SQL when the DSL doesn't fit, and rewrites `?` placeholders to `$1, $2, ...` for PostgreSQL.
 - Supports SQLite (default), PostgreSQL, and MySQL via Cargo features.
@@ -110,21 +174,35 @@ async fn main() -> Result<(), FerrisError> {
 | `#[entity(table = "...")]` | Struct | SQL table name. Defaults to `<snake_case_struct_name>s`. |
 | `#[id]` | Field | Primary key column. If omitted, a field named `id` is used. Composite primary keys are not supported. |
 | `#[column(name = "...")]` | Field | Custom SQL column name. Defaults to the field name. |
-| `#[auto_increment]` | Field | Parsed and reserved for future auto-increment insert support. |
+| `#[auto_increment]` | Field | Omits the primary key column during `insert` and returns the database-generated row (`RETURNING` on SQLite/PostgreSQL, `LAST_INSERT_ID()` on MySQL). |
 
 ## Built-in repository methods
 
-`#[repository(entity = ..., id = ..., dialect = "...")]` accepts `"sqlite"`, `"postgres"`, or `"mysql"` (default: `"sqlite"`). It generates `<TraitName>Impl` with `new(pool)` and `pool(&self)`, and implements:
+`#[repository(entity = ..., id = ..., dialect = "...")]` accepts `"sqlite"`, `"postgres"`, or `"mysql"` (default: `"sqlite"`). It generates `<TraitName>Impl` with `new(pool)`, `from_tx(&tx)`, and `pool(&self)`, and implements:
 
 - `CrudRepository<T, ID>`
   - `save(&self, entity: &T) -> Result<T, FerrisError>` (upsert via `ON CONFLICT DO UPDATE` on SQLite/PostgreSQL, or `ON DUPLICATE KEY UPDATE` on MySQL)
+  - `insert(&self, entity: &T) -> Result<T, FerrisError>` (inserts omitting `#[auto_increment]` PK and returns the persisted entity with its generated ID)
+  - `save_all(&self, entities: &[T]) -> Result<Vec<T>, FerrisError>` (atomic batch upsert; short-circuits on empty slices)
   - `find_by_id(&self, id: ID) -> Result<Option<T>, FerrisError>`
   - `exists_by_id(&self, id: ID) -> Result<bool, FerrisError>`
   - `find_all(&self) -> Result<Vec<T>, FerrisError>`
   - `count(&self) -> Result<i64, FerrisError>`
   - `delete_by_id(&self, id: ID) -> Result<bool, FerrisError>`
+  - `delete_all_by_id(&self, ids: &[ID]) -> Result<u64, FerrisError>` (single `IN (...)` delete; short-circuits on empty slices)
 - `PagingAndSortingRepository<T, ID>`
-  - `find_all_paged(&self, pageable: Pageable) -> Result<Page<T>, FerrisError>` (checks sort fields against `EntityMetadata::COLUMNS` at runtime before interpolating them into `ORDER BY`)
+  - `find_all_paged(&self, pageable: Pageable) -> Result<Page<T>, FerrisError>` (checks sort fields against `EntityMetadata::COLUMNS` at runtime before quoting and interpolating them into `ORDER BY`)
+
+### Transactions
+
+Use `Tx::begin(&pool)` and `from_tx(&tx)` to share a single transaction across one or more repositories:
+
+```rust
+let tx = ferris_data::Tx::begin(&pool).await?;
+let users = UserRepositoryImpl::from_tx(&tx);
+users.save(&user).await?;
+tx.commit().await?; // or tx.rollback().await?
+```
 
 ## Method-name query DSL
 
@@ -138,8 +216,10 @@ Repository methods without `#[query(...)]` must be `async fn` taking `&self`. Na
 
 | Prefix | SQL / Behavior | Expected return type |
 | --- | --- | --- |
-| `find_by_` | `SELECT * FROM <table> WHERE ...` | `Result<Vec<T>, FerrisError>` |
-| `find_first_by_` | `SELECT * FROM <table> WHERE ... LIMIT 1` | `Result<Option<T>, FerrisError>` |
+| `find_by_` | `SELECT <cols> FROM <table> WHERE ...` | `Result<Vec<T>, FerrisError>` or `Result<Page<T>, FerrisError>` (with trailing `Pageable`) |
+| `find_first_by_` | `SELECT <cols> FROM <table> WHERE ... LIMIT 1` | `Result<Option<T>, FerrisError>` |
+| `find_top_<n>_by_` | `SELECT <cols> FROM <table> WHERE ... LIMIT <n>` | `Result<Vec<T>, FerrisError>` |
+| `find_distinct_by_` | `SELECT DISTINCT <cols> FROM <table> WHERE ...` | `Result<Vec<T>, FerrisError>` |
 | `count_by_` | `SELECT COUNT(*) FROM <table> WHERE ...` | `Result<i64, FerrisError>` |
 | `exists_by_` | `SELECT COUNT(*) FROM <table> WHERE ...` (`> 0`) | `Result<bool, FerrisError>` |
 | `delete_by_` | `DELETE FROM <table> WHERE ...` | `Result<u64, FerrisError>` |
@@ -151,10 +231,15 @@ Repository methods without `#[query(...)]` must be `async fn` taking `&self`. Na
 | *(none)* / `_eq` | `=` | 1 |
 | `_not` / `_neq` | `<>` | 1 |
 | `_like` | `LIKE` | 1 |
+| `_ignore_case` | `LOWER(col) = LOWER(?)` | 1 |
+| `_starts_with` | `LIKE` (binds `<val>%`) | 1 |
+| `_ends_with` | `LIKE` (binds `%<val>`) | 1 |
+| `_containing` | `LIKE` (binds `%<val>%`) | 1 |
 | `_gt` | `>` | 1 |
 | `_gte` | `>=` | 1 |
 | `_lt` | `<` | 1 |
 | `_lte` | `<=` | 1 |
+| `_in` | `IN (?, ...)` (empty slice short-circuits safely) | 1 (`&[T]`) |
 | `_between` | `BETWEEN ? AND ?` | 2 |
 | `_is_null` | `IS NULL` | 0 |
 | `_is_not_null` | `IS NOT NULL` | 0 |
@@ -166,8 +251,7 @@ Repository methods without `#[query(...)]` must be `async fn` taking `&self`. Na
 
 ### Known limitations
 
-- `_in` is recognized by the lexer, but the SQL builder does not support it yet.
-- Column names in DSL methods cannot contain standalone DSL keywords as `_`-separated segments (`and`, `or`, `not`, `gt`, `like`, `in`, etc.).
+- Column names in DSL methods cannot contain standalone DSL keywords as `_`-separated segments (`and`, `or`, `not`, `gt`, `like`, `in`, `containing`, etc.).
 
 ## Custom queries
 
@@ -177,6 +261,7 @@ The macro picks the `sqlx` call from the return type:
 
 - `Result<Vec<T>, FerrisError>` → `query_as` + `fetch_all`
 - `Result<Option<T>, FerrisError>` → `query_as` + `fetch_optional`
+- `Result<Page<T>, FerrisError>` (with a trailing `Pageable` parameter) → wraps the query in `SELECT COUNT(*) FROM (...)` and appends allowlisted `ORDER BY` + `LIMIT`/`OFFSET` automatically
 - `Result<u64, FerrisError>` → `execute` + `rows_affected()`
 - `Result<Scalar, FerrisError>` → `query_scalar` + `fetch_one`
 

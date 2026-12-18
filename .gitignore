@@ -17,3 +17,6 @@ Cargo.lock
 .idea/
 .vscode/
 *.swp
+
+#opensource docs
+openspec
