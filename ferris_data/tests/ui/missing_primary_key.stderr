@@ -1,0 +1,7 @@
+error: no primary key found: add #[id] on a field (or name it `id`)
+ --> tests/ui/missing_primary_key.rs:4:1
+  |
+4 | / struct NoPk {
+5 | |     name: String,
+6 | | }
+  | |_^

@@ -1,0 +1,13 @@
+error: `find_by_name_and_age` expects 2 parameter(s) from its name, 1 declared
+  --> tests/ui/wrong_arity.rs:14:5
+   |
+14 |     async fn find_by_name_and_age(&self, name: &str) -> Result<Vec<User>, FerrisError>;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `FerrisError`
+ --> tests/ui/wrong_arity.rs:1:39
+  |
+1 | use ferris_data::{repository, Entity, FerrisError};
+  |                                       ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default

@@ -1,0 +1,5 @@
+error: dialect must be "postgres", "sqlite", or "mysql"
+  --> tests/ui/invalid_dialect.rs:10:49
+   |
+10 | #[repository(entity = User, id = i64, dialect = "oracle")]
+   |                                                 ^^^^^^^^

@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: Column 'nonexistent' does not exist on entity 'User' (method 'find_by_nonexistent')
+  --> tests/ui/unknown_column.rs:11:1
+   |
+11 | #[repository(entity = User, id = i64, dialect = "sqlite")]
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed here

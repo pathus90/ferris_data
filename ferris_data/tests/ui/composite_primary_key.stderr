@@ -1,0 +1,10 @@
+error: composite primary keys are not supported: only one #[id] is allowed
+ --> tests/ui/composite_primary_key.rs:4:1
+  |
+4 | / struct CompositePk {
+5 | |     #[id]
+6 | |     a: i64,
+7 | |     #[id]
+8 | |     b: i64,
+9 | | }
+  | |_^
