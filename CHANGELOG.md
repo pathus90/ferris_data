@@ -4,6 +4,15 @@ All notable changes to `ferris_data` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-18
+
+### Added
+
+- **Live Multi-DBMS CI:** End-to-end integration test suites for PostgreSQL 16 (`tests/repository_postgres.rs`) and MySQL 8 (`tests/repository_mysql.rs`) running against Docker service containers in GitHub Actions CI.
+- **Axum + PostgreSQL Example:** Realistic REST API example (`ferris_data/examples/axum_postgres.rs`) demonstrating `PgPool`, `Tx<Postgres>`, `#[auto_increment]` inserts, derived queries, and `#[query]` + `Pageable` pagination.
+- **`crates.io` & `docs.rs` Readiness:** Complete package metadata (`rust-version = "1.80"`, keywords, categories, versioned workspace path dependencies, `[package.metadata.docs.rs]`) and crate-level rustdoc verified with `RUSTDOCFLAGS="-D warnings"`.
+- **Community Launch Kit:** Announcement drafts for `r/rust` (`docs/launch/reddit-rust.md`) and *This Week in Rust* (`docs/launch/twir.md`).
+
 ## [0.1.0] - 2026-12-18
 
 ### Added

@@ -21,8 +21,8 @@ postgres = ["sqlx/postgres", "ferris_data_macros/postgres"]
 mysql = ["sqlx/mysql", "ferris_data_macros/mysql"]
 
 [dependencies]
-ferris_data_core = { version = "0.1.0", path = "../ferris_data_core" }
-ferris_data_macros = { version = "0.1.0", path = "../ferris_data_macros", default-features = false }
+ferris_data_core = { version = "0.2.0", path = "../ferris_data_core" }
+ferris_data_macros = { version = "0.2.0", path = "../ferris_data_macros", default-features = false }
 sqlx = { workspace = true, features = ["runtime-tokio"] }
 
 [dev-dependencies]
