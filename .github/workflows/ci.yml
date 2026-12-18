@@ -11,7 +11,7 @@ env:
 
 jobs:
   check:
-    name: Format, Clippy, Tests & Dialects
+    name: Format, Clippy, SQLite Tests & Docs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,11 +26,66 @@ jobs:
       - name: Run clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Run workspace tests (SQLite)
+      - name: Run workspace tests (SQLite + trybuild)
         run: cargo test --workspace
 
-      - name: Check PostgreSQL feature compilation
-        run: cargo check -p ferris_data --no-default-features --features postgres
+      - name: Build rustdoc with -D warnings
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps
 
-      - name: Check MySQL feature compilation
-        run: cargo check -p ferris_data --no-default-features --features mysql
+      - name: Check axum + PostgreSQL example
+        run: cargo check -p ferris_data --example axum_postgres --no-default-features --features postgres
+
+  postgres-integration:
+    name: PostgreSQL 16 Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ferris
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: ferris_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ferris -d ferris_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run PostgreSQL integration tests
+        env:
+          DATABASE_URL: postgres://ferris:secret@127.0.0.1:5432/ferris_test
+        run: cargo test -p ferris_data --no-default-features --features postgres --test repository_postgres
+
+  mysql-integration:
+    name: MySQL 8 Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: ferris_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run MySQL integration tests
+        env:
+          DATABASE_URL: mysql://root:secret@127.0.0.1:3306/ferris_test
+        run: cargo test -p ferris_data --no-default-features --features mysql --test repository_mysql

@@ -1,3 +1,5 @@
+#![cfg(feature = "sqlite")]
+
 use ferris_data::{
     repository, CrudRepository, Entity, EntityMetadata, FerrisError, Page, Pageable,
     PagingAndSortingRepository, Sort, Tx,
