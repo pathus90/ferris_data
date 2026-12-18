@@ -17,6 +17,10 @@ pub enum ComparisonOp {
     Eq,
     Neq,
     Like,
+    IgnoreCase,
+    StartsWith,
+    EndsWith,
+    Containing,
     Gt,
     Gte,
     Lt,
@@ -61,6 +65,7 @@ pub struct OrderClause {
 #[derive(Debug, Clone, PartialEq)]
 pub struct QueryAst {
     pub action: QueryAction,
+    pub distinct: bool,
     pub conditions: Vec<ConditionNode>,
     pub order_by: Vec<OrderClause>,
     pub limit: Option<usize>,
@@ -68,7 +73,13 @@ pub struct QueryAst {
 
 impl QueryAst {
     pub fn new(action: QueryAction) -> Self {
-        Self { action, conditions: vec![], order_by: vec![], limit: None }
+        Self {
+            action,
+            distinct: false,
+            conditions: vec![],
+            order_by: vec![],
+            limit: None,
+        }
     }
 
     pub fn custom(sql: String) -> Self {
