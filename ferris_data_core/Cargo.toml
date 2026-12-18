@@ -7,3 +7,4 @@ description = "Traits et types runtime de ferris_data (Repository, pagination, e
 
 [dependencies]
 sqlx = { workspace = true }
+tokio = { version = "1", features = ["sync"] }

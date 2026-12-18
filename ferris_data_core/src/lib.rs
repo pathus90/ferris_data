@@ -4,6 +4,7 @@ pub mod dialect;
 pub mod error;
 pub mod pagination;
 pub mod traits;
+pub mod tx;
 
 pub use dialect::SqlDialect;
 pub use error::FerrisError;
@@ -11,6 +12,7 @@ pub use pagination::{Direction, Page, Pageable, Sort};
 pub use traits::{
     BindFields, CrudRepository, EntityMetadata, PagingAndSortingRepository, Repository,
 };
+pub use tx::{DbExecutor, Tx};
 
 /// Internal helpers used by macro-generated code. Not part of the public API.
 #[doc(hidden)]
@@ -51,15 +53,12 @@ mod tests {
     #[test]
     fn const_has_column_checks() {
         const COLS: &[&str] = &["id", "name", "email", "created_at"];
-        const HAS_ID: bool = has_column(COLS, "id");
-        const HAS_CREATED: bool = has_column(COLS, "created_at");
-        const HAS_MISSING: bool = has_column(COLS, "unknown");
-        const HAS_PREFIX: bool = has_column(COLS, "nam");
-
-        assert!(HAS_ID);
-        assert!(HAS_CREATED);
-        assert!(!HAS_MISSING);
-        assert!(!HAS_PREFIX);
+        const {
+            assert!(has_column(COLS, "id"));
+            assert!(has_column(COLS, "created_at"));
+            assert!(!has_column(COLS, "unknown"));
+            assert!(!has_column(COLS, "nam"));
+        }
         assert!(!has_column(&[], "id"));
     }
 }
