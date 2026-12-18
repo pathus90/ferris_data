@@ -2,8 +2,14 @@
 name = "ferris_data_macros"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
-description = "Macros procédurales de ferris_data (derive Entity, #[repository], #[query])"
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferris_data_macros"
+readme = "../README.md"
+description = "Procedural macros for ferris_data (#[derive(Entity)], #[repository], #[query])"
 
 [lib]
 proc-macro = true
@@ -19,4 +25,4 @@ syn = { version = "2", features = ["full", "extra-traits"] }
 quote = "1"
 proc-macro2 = "1"
 proc-macro-crate = "3"
-ferris_data_core = { path = "../ferris_data_core" }
+ferris_data_core = { version = "0.1.0", path = "../ferris_data_core" }

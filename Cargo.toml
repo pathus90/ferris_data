@@ -5,7 +5,11 @@ members = ["ferris_data_core", "ferris_data_macros", "ferris_data"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.80"
 license = "MIT"
+repository = "https://github.com/pathus90/ferris_data"
+keywords = ["sqlx", "repository", "database", "proc-macro", "sql"]
+categories = ["database", "asynchronous"]
 
 [workspace.dependencies]
 sqlx = { version = "0.8", default-features = false }

@@ -2,8 +2,17 @@
 name = "ferris_data"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
-description = "Spring Data pour Rust : repositories générés à la compilation"
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferris_data"
+readme = "../README.md"
+description = "Compile-time repository layer for Rust built on sqlx (CRUD, transactions, pagination, and derived queries)"
+
+[package.metadata.docs.rs]
+all-features = true
 
 [features]
 default = ["sqlite"]
@@ -12,11 +21,21 @@ postgres = ["sqlx/postgres", "ferris_data_macros/postgres"]
 mysql = ["sqlx/mysql", "ferris_data_macros/mysql"]
 
 [dependencies]
-ferris_data_core = { path = "../ferris_data_core" }
-ferris_data_macros = { path = "../ferris_data_macros", default-features = false }
+ferris_data_core = { version = "0.1.0", path = "../ferris_data_core" }
+ferris_data_macros = { version = "0.1.0", path = "../ferris_data_macros", default-features = false }
 sqlx = { workspace = true, features = ["runtime-tokio"] }
 
 [dev-dependencies]
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-sqlx = { workspace = true, features = ["runtime-tokio", "sqlite", "macros"] }
+sqlx = { workspace = true, features = ["runtime-tokio", "macros"] }
 trybuild = "1"
+
+[[example]]
+name = "users"
+required-features = ["sqlite"]
+
+[[example]]
+name = "axum_postgres"
+required-features = ["postgres"]

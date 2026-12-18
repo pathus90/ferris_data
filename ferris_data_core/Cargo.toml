@@ -2,8 +2,14 @@
 name = "ferris_data_core"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
-description = "Traits et types runtime de ferris_data (Repository, pagination, erreurs, dialectes SQL)"
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/ferris_data_core"
+readme = "../README.md"
+description = "Runtime traits, transactions, pagination, and SQL dialects for ferris_data"
 
 [dependencies]
 sqlx = { workspace = true }

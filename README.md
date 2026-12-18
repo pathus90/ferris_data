@@ -265,10 +265,17 @@ The macro picks the `sqlx` call from the return type:
 - `Result<u64, FerrisError>` → `execute` + `rows_affected()`
 - `Result<Scalar, FerrisError>` → `query_scalar` + `fetch_one`
 
-## Running the example and tests
+## Running the examples and tests
 
 ```bash
+# SQLite in-memory example
 cargo run --example users -p ferris_data
+
+# Axum + PostgreSQL REST API example
+DATABASE_URL=postgres://ferris:secret@127.0.0.1:5432/ferris_test \
+  cargo run --example axum_postgres -p ferris_data --no-default-features --features postgres
+
+# Full workspace tests (SQLite + trybuild compile-fail suite)
 cargo test --workspace
 ```
 
