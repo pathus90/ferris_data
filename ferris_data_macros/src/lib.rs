@@ -58,25 +58,43 @@ impl RepositoryArgs {
         let list = Punctuated::<MetaNameValue, Token![,]>::parse_terminated.parse2(args)?;
         let (mut entity, mut id, mut dialect) = (None, None, SqlDialect::Sqlite);
         for nv in list {
-            let key = nv.path.get_ident().map(|i| i.to_string()).unwrap_or_default();
+            let key = nv
+                .path
+                .get_ident()
+                .map(|i| i.to_string())
+                .unwrap_or_default();
             match key.as_str() {
                 "entity" => entity = Some(syn::parse2::<Type>(nv.value.to_token_stream())?),
                 "id" => id = Some(syn::parse2::<Type>(nv.value.to_token_stream())?),
                 "dialect" => {
-                    if let Expr::Lit(ExprLit { lit: Lit::Str(s), .. }) = &nv.value {
+                    if let Expr::Lit(ExprLit {
+                        lit: Lit::Str(s), ..
+                    }) = &nv.value
+                    {
                         dialect = SqlDialect::from_name(&s.value()).ok_or_else(|| {
-                            syn::Error::new_spanned(s, "dialect : \"postgres\", \"sqlite\" ou \"mysql\"")
+                            syn::Error::new_spanned(
+                                s,
+                                "dialect must be \"postgres\", \"sqlite\", or \"mysql\"",
+                            )
                         })?;
                     } else {
-                        return Err(syn::Error::new_spanned(&nv.value, "dialect = \"...\" attendu"));
+                        return Err(syn::Error::new_spanned(
+                            &nv.value,
+                            "expected dialect = \"...\"",
+                        ));
                     }
                 }
-                _ => return Err(syn::Error::new_spanned(&nv.path, "clé inconnue (entity, id, dialect)")),
+                _ => {
+                    return Err(syn::Error::new_spanned(
+                        &nv.path,
+                        "unknown key (expected entity, id, or dialect)",
+                    ))
+                }
             }
         }
         Ok(Self {
-            entity: entity.ok_or_else(|| span_err("`entity = Type` requis"))?,
-            id: id.ok_or_else(|| span_err("`id = Type` requis"))?,
+            entity: entity.ok_or_else(|| span_err("`entity = Type` is required"))?,
+            id: id.ok_or_else(|| span_err("`id = Type` is required"))?,
             dialect,
         })
     }

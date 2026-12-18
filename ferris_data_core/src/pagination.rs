@@ -21,10 +21,16 @@ pub struct Sort {
 
 impl Sort {
     pub fn asc(field: impl Into<String>) -> Self {
-        Self { field: field.into(), direction: Direction::Asc }
+        Self {
+            field: field.into(),
+            direction: Direction::Asc,
+        }
     }
     pub fn desc(field: impl Into<String>) -> Self {
-        Self { field: field.into(), direction: Direction::Desc }
+        Self {
+            field: field.into(),
+            direction: Direction::Desc,
+        }
     }
 }
 
@@ -38,7 +44,11 @@ pub struct Pageable {
 impl Pageable {
     /// `page` is 0-based.
     pub fn of(page: u32, size: u32) -> Self {
-        Self { page, size, sort: None }
+        Self {
+            page,
+            size,
+            sort: None,
+        }
     }
 
     pub fn with_sort(mut self, sort: Sort) -> Self {
@@ -64,7 +74,13 @@ impl<T> Page<T> {
     pub fn new(content: Vec<T>, total_elements: i64, pageable: &Pageable) -> Self {
         let size = pageable.size.max(1) as i64;
         let total_pages = ((total_elements + size - 1) / size) as u32;
-        Self { content, total_elements, total_pages, page: pageable.page, size: pageable.size }
+        Self {
+            content,
+            total_elements,
+            total_pages,
+            page: pageable.page,
+            size: pageable.size,
+        }
     }
 }
 

@@ -2,7 +2,7 @@
 
 use syn::{Data, DeriveInput, Fields, Ident, LitStr, Type};
 
-#[allow(dead_code)] // rust_type / is_auto_increment: reserved for future auto-increment insert support
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct FieldMeta {
     pub rust_name: Ident,
@@ -48,7 +48,7 @@ impl EntityInspector {
                         table_name = Some(v.value());
                         Ok(())
                     } else {
-                        Err(meta.error("attribut inconnu, attendu : table = \"...\""))
+                        Err(meta.error("unknown attribute, expected: table = \"...\""))
                     }
                 })?;
             }
@@ -62,16 +62,21 @@ impl EntityInspector {
                 _ => {
                     return Err(syn::Error::new_spanned(
                         input,
-                        "Entity requiert une struct à champs nommés",
+                        "Entity requires a struct with named fields",
                     ))
                 }
             },
-            _ => return Err(syn::Error::new_spanned(input, "Entity ne s'applique qu'aux structs")),
+            _ => {
+                return Err(syn::Error::new_spanned(
+                    input,
+                    "Entity can only be derived for structs",
+                ))
+            }
         };
 
         let mut fields = Vec::new();
         for f in &named.named {
-            let rust_name = f.ident.clone().expect("champ nommé");
+            let rust_name = f.ident.clone().expect("named field");
             let mut column_name = rust_name.to_string();
             let mut is_pk = false;
             let mut is_ai = false;
@@ -87,7 +92,7 @@ impl EntityInspector {
                             column_name = v.value();
                             Ok(())
                         } else {
-                            Err(meta.error("attendu : #[column(name = \"...\")]"))
+                            Err(meta.error("expected: #[column(name = \"...\")]"))
                         }
                     })?;
                 }
@@ -112,18 +117,23 @@ impl EntityInspector {
             [] => {
                 return Err(syn::Error::new_spanned(
                     input,
-                    "aucune clé primaire : ajoutez #[id] sur un champ (ou nommez-le `id`)",
+                    "no primary key found: add #[id] on a field (or name it `id`)",
                 ))
             }
             _ => {
                 return Err(syn::Error::new_spanned(
                     input,
-                    "clé primaire composite non supportée : un seul #[id]",
+                    "composite primary keys are not supported: only one #[id] is allowed",
                 ))
             }
         };
 
-        Ok(Self { struct_name, table_name, id_field, fields })
+        Ok(Self {
+            struct_name,
+            table_name,
+            id_field,
+            fields,
+        })
     }
 }
 
